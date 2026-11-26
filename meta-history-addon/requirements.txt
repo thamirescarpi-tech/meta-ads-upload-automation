@@ -1,0 +1,8 @@
+google-ads>=25.0.0
+facebook-business>=20.0.0
+gspread>=6.0.0
+google-auth>=2.29.0
+google-api-python-client>=2.130.0
+python-dotenv>=1.0.0
+Pillow>=10.3.0
+requests>=2.31.0

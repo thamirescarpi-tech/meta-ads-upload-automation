@@ -1,0 +1,60 @@
+name: Histórico Meta Ads
+
+on:
+  schedule:
+    # Todos os dias às 09:15 de Brasília (12:15 UTC).
+    - cron: "15 12 * * *"
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "Data inicial (YYYY-MM-DD). Deixe vazio para padrão."
+        required: false
+        default: ""
+      until:
+        description: "Data final (YYYY-MM-DD). Deixe vazio para padrão."
+        required: false
+        default: ""
+
+jobs:
+  historico:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Recriar service account do Google Sheets
+        env:
+          SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SHEETS_CREDENTIALS_JSON }}
+        run: printf '%s' "$SERVICE_ACCOUNT_JSON" > service-account.json
+
+      - name: Criar/configurar aba historico_meta
+        env:
+          GOOGLE_SHEETS_CREDENTIALS_FILE: ./service-account.json
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          META_HISTORY_TAB: historico_meta
+        run: python meta-history-addon/create_historico_meta.py
+
+      - name: Buscar histórico da Meta
+        env:
+          META_APP_ID: ${{ secrets.META_APP_ID }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          # As contas lidas vêm de contas.py (interna + Mídia Cooperada).
+          META_GRAPH_VERSION: v26.0
+
+          GOOGLE_SHEETS_CREDENTIALS_FILE: ./service-account.json
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          META_HISTORY_TAB: historico_meta
+
+          META_HISTORY_SINCE: ${{ github.event.inputs.since }}
+          META_HISTORY_UNTIL: ${{ github.event.inputs.until }}
+        run: python meta-history-addon/meta_history.py

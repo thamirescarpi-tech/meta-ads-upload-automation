@@ -1,0 +1,39 @@
+name: Criar novos anúncios (Meta)
+
+on:
+  workflow_dispatch: {}   # só roda quando você aperta o botão "Run workflow"
+
+jobs:
+  processar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Recriar o arquivo da service account (Sheets + Drive)
+        env:
+          SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SHEETS_CREDENTIALS_JSON }}
+        run: printf '%s' "$SERVICE_ACCOUNT_JSON" > service-account.json
+
+      - name: Processar novos anúncios pendentes
+        env:
+          META_APP_ID: ${{ secrets.META_APP_ID }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          # A conta de anúncio NÃO vem mais de secret: é escolhida por linha na planilha
+          # (coluna 'conta'), e o nome -> ID fica em contas.py.
+          META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
+          # Opcional: ID da conta do Instagram que representa a empresa nos anúncios.
+          # Se não definido, o script tenta descobrir automaticamente pela Página.
+          META_INSTAGRAM_ACCOUNT_ID: ${{ secrets.META_INSTAGRAM_ACCOUNT_ID }}
+          GOOGLE_SHEETS_CREDENTIALS_FILE: ./service-account.json
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+        run: python processar_novos_anuncios.py

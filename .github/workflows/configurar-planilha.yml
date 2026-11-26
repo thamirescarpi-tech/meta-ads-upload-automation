@@ -1,0 +1,25 @@
+name: Configurar aba novo_anuncio (rodar após atualizar o código)
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  configurar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+
+      - name: Recriar o arquivo da service account
+        env:
+          SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SHEETS_CREDENTIALS_JSON }}
+        run: printf '%s' "$SERVICE_ACCOUNT_JSON" > service-account.json
+
+      - name: Configurar a aba novo_anuncio
+        env:
+          GOOGLE_SHEETS_CREDENTIALS_FILE: ./service-account.json
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+        run: python configurar_planilha_novo_anuncio.py
